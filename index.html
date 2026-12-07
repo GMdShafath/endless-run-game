@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>City Sprint 3D</title>
+<meta name="description" content="A 3D endless runner you can install and play offline.">
+<meta name="theme-color" content="#14213d">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body data-state="loading">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-key" viewBox="0 0 24 24"><path fill="currentColor" d="M14.5 2a7.5 7.5 0 0 0-7.2 9.6L2 16.9V22h5.1l1-1v-2.2h2.2l1.6-1.6V15h2.2l.3-.3A7.5 7.5 0 1 0 14.5 2Zm2.2 7.6a2.3 2.3 0 1 1 0-4.6 2.3 2.3 0 0 1 0 4.6Z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4h4.4v16H6zM13.6 4H18v16h-4.4z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4l13 8-13 8z"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M5 12a7 7 0 1 0 2.2-5.1"/><path fill="currentColor" d="M4 2.5v7.6h7.6z"/></symbol>
+</svg>
+
+<main id="stage">
+  <canvas id="game" aria-label="Game view"></canvas>
+  <div id="fx"></div>
+  <div id="flash"></div>
+
+  <section id="screen-loading" class="screen active">
+    <div class="logo">CITY<span>SPRINT</span></div>
+    <div class="load"><div id="load-bar"></div></div>
+    <p id="load-text">Loading the city…</p>
+  </section>
+
+  <section id="screen-menu" class="screen menu">
+    <header>
+      <div class="logo">CITY<span>SPRINT</span></div>
+      <div class="stats">
+        <div class="pill"><small>BEST</small><b id="menu-best">0</b></div>
+        <div class="pill gold"><i class="coin-icon"></i><b id="menu-coins">0</b></div>
+        <div class="pill key"><svg><use href="#i-key"/></svg><b>∞</b></div>
+      </div>
+    </header>
+    <footer>
+      <button id="btn-play" class="btn primary huge" data-sound="btn_play"><svg><use href="#i-play"/></svg> PLAY</button>
+      <div class="row">
+        <button id="btn-settings" class="btn" data-sound="btn_nav">Settings</button>
+        <button id="btn-help" class="btn" data-sound="btn_nav">How to play</button>
+      </div>
+      <button id="btn-install" class="btn green" data-sound="btn_nav" hidden>Install app</button>
+      <button id="btn-credits" class="link" data-sound="btn_nav">Credits &amp; licences</button>
+    </footer>
+  </section>
+
+  <section id="screen-hud" class="screen hud">
+    <button id="btn-pause" class="round" data-sound="btn_pause" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
+    <div class="scorebox"><div id="score">0</div><div id="distance">0 m</div></div>
+    <div class="wallet">
+      <div id="coin-pill" class="pill gold"><i id="coin-target" class="coin-icon"></i><b id="coins">0</b></div>
+      <div id="total" class="total">Total 0</div>
+      <div class="pill key" aria-label="Unlimited revive keys"><svg><use href="#i-key"/></svg><b>∞</b></div>
+    </div>
+    <div id="powers"></div>
+    <div id="protected" hidden>PROTECTED <b id="protected-time">3</b></div>
+    <div id="warning">!</div>
+    <div id="toast"></div>
+  </section>
+
+  <section id="screen-pause" class="screen modal">
+    <div class="panel">
+      <h2>Paused</h2>
+      <div class="duo">
+        <div><small>SCORE</small><b id="pause-score">0</b></div>
+        <div><small>COINS</small><b id="pause-coins">0</b></div>
+      </div>
+      <button id="btn-resume" class="btn primary huge" data-sound="btn_resume"><svg><use href="#i-play"/></svg> RESUME</button>
+      <button id="btn-restart" class="btn big" data-sound="btn_restart"><svg><use href="#i-restart"/></svg> RESTART</button>
+      <div class="row">
+        <button id="btn-pause-settings" class="btn" data-sound="btn_nav">Settings</button>
+        <button id="btn-home" class="btn" data-sound="btn_nav">Main menu</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-over" class="screen modal over">
+    <div class="panel">
+      <h2>Game Over</h2>
+      <div id="over-record" class="record" hidden>★ NEW HIGH SCORE ★</div>
+      <div class="bigscore" id="over-score">0</div>
+      <div class="sub" id="over-distance">0 m</div>
+      <div class="trio">
+        <div><small>RUN COINS</small><b><i class="coin-icon"></i><span id="over-coins">0</span></b></div>
+        <div><small>TOTAL COINS</small><b><i class="coin-icon"></i><span id="over-total">0</span></b></div>
+        <div><small>BEST</small><b id="over-best">0</b></div>
+      </div>
+      <button id="btn-revive" class="btn revive huge" data-sound="btn_revive">
+        <span class="keybadge"><svg><use href="#i-key"/></svg>∞</span> REVIVE
+      </button>
+      <div class="sub" id="over-revives">Carry on right where you fell</div>
+      <button id="btn-over-restart" class="btn big" data-sound="btn_restart"><svg><use href="#i-restart"/></svg> RESTART</button>
+    </div>
+  </section>
+
+  <section id="screen-settings" class="screen modal">
+    <div class="panel">
+      <h2>Settings</h2>
+      <div class="setting">
+        <label class="switch"><span>Music</span><input id="music-on" type="checkbox"><i></i></label>
+        <input id="music-volume" type="range" min="0" max="100" aria-label="Music volume">
+      </div>
+      <div class="setting">
+        <label class="switch"><span>Sound effects</span><input id="sfx-on" type="checkbox"><i></i></label>
+        <input id="sfx-volume" type="range" min="0" max="100" aria-label="Sound effects volume">
+      </div>
+      <div class="setting">
+        <label class="select"><span>Graphics</span>
+          <select id="quality">
+            <option value="auto">Auto</option>
+            <option value="low">Low (fastest)</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+        </label>
+      </div>
+      <button class="btn primary big" data-back data-sound="btn_nav">Done</button>
+    </div>
+  </section>
+
+  <section id="screen-help" class="screen modal">
+    <div class="panel">
+      <h2>How to play</h2>
+      <ul>
+        <li><b>Swipe ← →</b> change lane</li>
+        <li><b>Swipe ↑</b> jump over barriers and cones</li>
+        <li><b>Swipe ↓</b> slide under signs (or dive mid-air)</li>
+        <li><b>Cars, trucks, bins</b> go around them</li>
+        <li><b>Power-ups</b> magnet, shield, score x2, super jump</li>
+        <li><b>Revive keys</b> unlimited and free, always</li>
+      </ul>
+      <p class="hint">Keyboard: arrows or WASD, P to pause.<br>Install: browser menu ⋮ → “Add to Home screen”.</p>
+      <button class="btn primary big" data-back data-sound="btn_nav">Got it</button>
+    </div>
+  </section>
+
+  <section id="screen-credits" class="screen modal">
+    <div class="panel">
+      <h2>Credits</h2>
+      <ul>
+        <li><b>Runner:</b> “Hoodie Character” by Quaternius (CC0), recoloured</li>
+        <li><b>Jump animation:</b> adapted from “Animated Base Character” by Quaternius, via poly.pizza (CC BY 3.0)</li>
+        <li><b>City, vehicles, props, coin:</b> Quaternius and Kenney, via poly.pizza (CC0)</li>
+        <li><b>Engine:</b> three.js (MIT)</li>
+        <li><b>Music and sounds:</b> original, made for this game (CC0)</li>
+      </ul>
+      <button class="btn primary big" data-back data-sound="btn_nav">Back</button>
+    </div>
+  </section>
+
+  <div id="rotate"><div>⟳</div>Rotate your phone to portrait</div>
+</main>
+</body>
+</html>
